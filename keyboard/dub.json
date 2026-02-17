@@ -1,0 +1,10 @@
+{
+  "name": "keyboard-gtk",
+  "description": "Piano keyboard with playback and recording using D and GTK-D",
+  "authors": ["oz"],
+  "license": "MIT",
+  "targetType": "executable",
+  "dependencies": {
+    "gtk-d": "~>3.11.0"
+  }
+}

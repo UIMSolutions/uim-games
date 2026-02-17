@@ -1,0 +1,10 @@
+{
+  "name": "jump-run-vibe",
+  "description": "Jump-and-run game with recording using D and vibe.d",
+  "authors": ["oz"],
+  "license": "MIT",
+  "targetType": "executable",
+  "dependencies": {
+    "vibe-d": "~>0.10.2"
+  }
+}
