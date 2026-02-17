@@ -1,0 +1,10 @@
+{
+  "name": "spaceinvaders-gtk",
+  "description": "Space Invaders game built with D and GTK-D",
+  "authors": ["oz"],
+  "license": "MIT",
+  "targetType": "executable",
+  "dependencies": {
+    "gtk-d": "~>3.11.0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "sudoku-gtk",
+  "description": "Sudoku game built with D and GTK-D",
+  "authors": ["oz"],
+  "license": "MIT",
+  "targetType": "executable",
+  "dependencies": {
+    "gtk-d": "~>3.11.0"
+  },
+  "dflags-linux": ["-J=resources"]
+}

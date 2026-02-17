@@ -1,0 +1,6 @@
+.dub/
+dub.selections.json
+sudoku-gtk
+*.o
+*.obj
+*.exe
