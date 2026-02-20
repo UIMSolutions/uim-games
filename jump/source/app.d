@@ -2,7 +2,7 @@ module app;
 
 import std.datetime.systime : Clock;
 import std.file : exists, readText, write;
-import std.json : JSONValue, parseJSON;
+import std.json : JSONType, JSONValue, parseJSON;
 import std.string : format;
 
 import vibe.stream.operations : readAllUTF8;
@@ -24,12 +24,14 @@ void main() {
 }
 
 void handleRequest(HTTPServerRequest req, HTTPServerResponse res) {
-    if (req.path == "/") {
+  auto path = req.requestPath.toString();
+
+  if (path == "/") {
         serveIndex(res);
         return;
     }
 
-    if (req.path == "/api/replays") {
+  if (path == "/api/replays") {
         if (req.method == HTTPMethod.GET) {
             listReplays(res);
             return;
@@ -256,6 +258,8 @@ private enum string indexHtml = q"EOS
     let score = 0;
     let alive = true;
     let won = false;
+    let health = 3;
+    let invulnerableUntil = 0;
 
     const input = { jump: false, justPressed: false };
 
@@ -304,6 +308,22 @@ private enum string indexHtml = q"EOS
       { x: 6400, y: 238, taken: false }
     ];
 
+    const enemies = [
+      { baseX: 1120, y: 316, w: 30, h: 28, range: 72, speed: 2.4, phase: 0.4 },
+      { baseX: 1770, y: 306, w: 30, h: 30, range: 88, speed: 2.1, phase: 1.3 },
+      { baseX: 2440, y: 302, w: 30, h: 30, range: 76, speed: 2.8, phase: 2.2 },
+      { baseX: 3280, y: 318, w: 30, h: 30, range: 110, speed: 2.0, phase: 0.9 },
+      { baseX: 3920, y: 274, w: 32, h: 30, range: 92, speed: 2.6, phase: 2.7 },
+      { baseX: 4790, y: 314, w: 30, h: 30, range: 84, speed: 2.3, phase: 1.8 },
+      { baseX: 5870, y: 300, w: 30, h: 30, range: 96, speed: 2.2, phase: 2.9 },
+      { baseX: 6760, y: 308, w: 30, h: 30, range: 104, speed: 2.5, phase: 0.2 }
+    ];
+
+    function getEnemyRect(enemy, nowMs) {
+      const enemyX = enemy.baseX + Math.sin(nowMs * 0.001 * enemy.speed + enemy.phase) * enemy.range;
+      return { x: enemyX - camera.x, y: enemy.y, w: enemy.w, h: enemy.h };
+    }
+
     function setStatus(text) { statusEl.textContent = text; }
 
     function resetRun() {
@@ -316,6 +336,8 @@ private enum string indexHtml = q"EOS
       score = 0;
       alive = true;
       won = false;
+      health = 3;
+      invulnerableUntil = 0;
       runStart = performance.now();
 
       for (const star of stars) star.taken = false;
@@ -363,6 +385,8 @@ private enum string indexHtml = q"EOS
     function update() {
       if (!alive || won) return;
 
+      const nowMs = performance.now();
+
       applyReplayInputs();
 
       worldX += moveSpeed;
@@ -399,6 +423,26 @@ private enum string indexHtml = q"EOS
         if (intersects(player, rect)) {
           star.taken = true;
           score += 100;
+        }
+      }
+
+      for (const enemy of enemies) {
+        const enemyRect = getEnemyRect(enemy, nowMs);
+        if (intersects(player, enemyRect)) {
+          if (nowMs >= invulnerableUntil) {
+            health -= 1;
+            invulnerableUntil = nowMs + 1000;
+            player.vy = jumpVelocity * 0.45;
+            player.onGround = false;
+
+            if (health <= 0) {
+              alive = false;
+              setStatus('You were defeated by enemies. Press Start Recording or Play Replay to run again.');
+            } else {
+              setStatus(`Hit by enemy! Health: ${health}`);
+            }
+          }
+          break;
         }
       }
 
@@ -439,6 +483,14 @@ private enum string indexHtml = q"EOS
         ctx.fillRect(x, star.y, 16, 16);
       }
 
+      for (const enemy of enemies) {
+        const rect = getEnemyRect(enemy, performance.now());
+        if (rect.x + rect.w < 0 || rect.x > canvas.width) continue;
+        const flashing = performance.now() < invulnerableUntil;
+        ctx.fillStyle = flashing ? '#fb7185' : '#ef4444';
+        ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+      }
+
       const finishX = levelLength - camera.x;
       if (finishX > -40 && finishX < canvas.width + 40) {
         ctx.fillStyle = '#22c55e';
@@ -451,7 +503,7 @@ private enum string indexHtml = q"EOS
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '18px sans-serif';
       const mode = isReplayMode ? 'REPLAY' : (isRecording ? 'RECORDING' : 'PLAY');
-      ctx.fillText(`Mode: ${mode}   Score: ${score}   Distance: ${Math.floor(worldX)} / ${levelLength}`, 16, 28);
+      ctx.fillText(`Mode: ${mode}   HP: ${Math.max(health, 0)}   Score: ${score}   Distance: ${Math.floor(worldX)} / ${levelLength}`, 16, 28);
     }
 
     function tick() {

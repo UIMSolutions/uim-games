@@ -5,6 +5,7 @@ A browser-based jump-and-run game served by a D backend using vibe.d.
 ## Features
 
 - Side-scrolling jump-and-run gameplay
+- Patrolling enemies with collision damage (3 HP)
 - Record key input timeline during a run
 - Save recordings to server (`recordings.json`)
 - Replay any saved recording
